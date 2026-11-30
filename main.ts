@@ -12,7 +12,7 @@ const STAGES = 3, COOL = 120, MAXSHOT = 2, WIN_LO = 60, WIN_HI = 1350, INS_BAR =
 let SYM = ''; const closes: number[] = []; const rets: number[] = [];
 let open0 = 0, armed = false, trough = 0, troughBar = -1, entering = false, entered = false, stage = 0;
 let pendId = '', stageBar = -1, attempt = 0, lastFillBar = -1, shots = 0, lastSell = -1e9;
-let peak = 0, trades = 0, doneIns = false, exitPend = '';
+let peak = 0n, trades = 0, doneIns = false, exitPend = '';
 const sma = (n: number) => { const a = closes.slice(-n); return a.reduce((s, x) => s + x, 0) / a.length; };
 const mx = (n: number) => Math.max(...closes.slice(-n));
 function vol60(): number { const a = rets.slice(-120); const m = a.reduce((s, x) => s + x * x, 0) / a.length; return Math.sqrt(m) * Math.sqrt(60) * 10000; }
@@ -27,7 +27,7 @@ await runBars({
     for (const f of b.fills) {
       if (f.status !== 'filled') { if (f.client_id === pendId) pendId = ''; if (f.client_id === exitPend) exitPend = ''; continue; }
       trades++;
-      if (f.side === 'sell') { armed = false; entering = false; entered = false; stage = 0; pendId = ''; exitPend = ''; lastSell = i; peak = 0; }
+      if (f.side === 'sell') { armed = false; entering = false; entered = false; stage = 0; pendId = ''; exitPend = ''; lastSell = i; peak = 0n; }
       else if (f.client_id === pendId) { stage++; lastFillBar = pos; pendId = ''; attempt = 0; if (stage === 1) shots++; }
     }
     if (s.warmingUp || i < 0) return [];
@@ -36,7 +36,7 @@ await runBars({
       const val = s.value(SYM, qty); const gain = ((val - held.cost) * 10000n) / held.cost;
       if (gain > peak) peak = gain;
       if (exitPend !== '') return [];
-      if (gain <= -BigInt(SL) || gain >= BigInt(TP) || (peak >= 130 && gain <= peak - 80)) {
+      if (gain <= -BigInt(SL) || gain >= BigInt(TP) || (peak >= 130n && gain <= peak - 80n)) {
         const id = `x${i}`; exitPend = id;
         return [{ side: 'sell', symbol: SYM, qty: held.qty, max_slippage_bps: 100, client_id: id }];
       }
